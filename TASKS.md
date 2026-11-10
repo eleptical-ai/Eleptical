@@ -11,7 +11,7 @@ Status labels: Verified, Implemented-unverified, Blocked, Not implemented.
 - [x] CI workflow, security policy, and ignore rules added.
 
 ## Awaiting verification
-- [ ] GitHub Actions test execution: workflow run 42785396792 failed at job startup with zero steps; a retry also failed before steps. Job logs were unavailable (BlobNotFound), so no tests can be claimed as executed by CI.
+- [ ] GitHub Actions test execution: workflow runs 42785396792 (including retry), 42785557248, and 42785676366 failed before any job step (runner_id=0, steps=[]); job logs were unavailable (BlobNotFound). This indicates a runner/startup blocker, not a verified test failure. No CI tests can be claimed as executed.
 - [ ] Review feature branch diff and open a draft PR.
 - [ ] Review dependency/security alerts.
 
