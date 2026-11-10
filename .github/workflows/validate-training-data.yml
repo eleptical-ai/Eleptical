@@ -1,0 +1,27 @@
+name: Validate training data
+on:
+  push:
+    branches: [main]
+    paths:
+      - "training/**"
+      - ".github/workflows/validate-training-data.yml"
+  pull_request:
+    paths:
+      - "training/**"
+      - ".github/workflows/validate-training-data.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate starter corpus
+        run: python training/validate_dataset.py training/data/starter.jsonl
+      - name: Run validator tests
+        working-directory: training
+        run: python -m unittest -v
