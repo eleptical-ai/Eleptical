@@ -1,0 +1,7 @@
+# Optional, heavyweight dependencies for local LoRA fine-tuning.
+# Install in a dedicated virtual environment; these are NOT needed for CI validation.
+torch>=2.2,<3
+transformers>=4.40,<5
+datasets>=2.18,<5
+peft>=0.10,<1
+accelerate>=0.28,<2
