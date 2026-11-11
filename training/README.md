@@ -1,8 +1,8 @@
-# Eleptical training data preparation
+# Eleptical training data preparation and local fine-tuning
 
-This directory is the first executable stage of the learning pipeline. It prepares and validates a tiny, deterministic **synthetic** starter set; it does not train model weights.
+This directory contains a governed data contract and an **optional local LoRA fine-tuning runner**. The runner is code, not a trained Eleptical model. No model weights are included.
 
-## Dataset contract
+## 1. Dataset contract
 
 Each JSONL record must contain:
 - `id`: stable unique identifier
@@ -14,14 +14,44 @@ Each JSONL record must contain:
 - `review_status`: `approved` before training
 - `split`: `train`, `validation`, or `test`
 
-Only records that pass validation and human review may enter a training run. Keep held-out validation/test records out of the optimizer. Never add private chats, credentials, raw teacher responses, or scraped content without documented rights and review.
+Only approved records may enter training. Keep held-out validation/test records out of the optimizer. Never add private chats, credentials, raw teacher responses, or scraped content without documented rights and review.
 
-## Validate
-
-From the repository root, run:
+Validate from the repository root:
 
 ```bash
 python training/validate_dataset.py training/data/starter.jsonl
 ```
 
-The starter file intentionally contains a few synthetic, deterministic examples to test the data contract. It is not a meaningful training corpus and cannot establish model capability. Actual fine-tuning remains blocked until a reviewed corpus, model/base checkpoint, training hardware, and explicit run configuration are available.
+The starter file contains only a handful of synthetic examples for pipeline tests. It is not a meaningful corpus and is blocked by the default minimum dataset thresholds.
+
+## 2. Local-only LoRA runner
+
+The fine-tuning runner:
+- Requires a base checkpoint already present on local disk.
+- Uses `local_files_only=True` and `trust_remote_code=False`; it will not download model code or weights.
+- Uses approved `train` and `validation` records only; `test` remains held out.
+- Blocks datasets below the configured minimum unless `--allow-small-dataset` is explicitly supplied for a smoke test.
+- Saves an adapter and evaluation metrics locally; it never pushes to a hub or calls a hosted API.
+
+Create a dedicated virtual environment and install optional dependencies:
+
+```bash
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -r training/requirements-training.txt
+```
+
+Copy `training/config.local.example.json` to a private local config file and set `base_model_path` to a checkpoint you are authorized to use. Keep downloaded weights and local configs out of Git.
+
+Run only after a suitable reviewed corpus and local checkpoint exist:
+
+```bash
+python training/finetune_lora.py --dataset training/data/approved.jsonl --config training/config.local.json
+```
+
+Do not use `--allow-small-dataset` for real training. It exists only to smoke-test the runner; it does not make a tiny dataset useful.
+
+## 3. Current blocker
+
+The starter corpus currently has 4 train, 1 validation, and 1 test example. It is deliberately insufficient for a meaningful run. A reviewed corpus, authorized local base checkpoint, suitable compute, and benchmark baseline are still required. The script and CI tests do not claim that Eleptical has been trained.
