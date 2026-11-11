@@ -42,6 +42,28 @@ class DatasetValidationTests(unittest.TestCase):
         row["target"] = "api_key=supersecret123"
         self.assertTrue(any("possible secret" in error for error in validate(self.write_rows([row]))))
 
+    def test_malformed_field_types_report_errors_without_crashing(self):
+        row = self.valid_row()
+        row["id"] = ["not", "hashable"]
+        row["input"] = {"unexpected": "object"}
+        errors = validate(self.write_rows([row]))
+        self.assertTrue(any("id must be a non-empty string" in error for error in errors))
+        self.assertTrue(any("input must be a non-empty string" in error for error in errors))
+
+    def test_rejects_extra_and_missing_fields(self):
+        row = self.valid_row()
+        row["unexpected"] = "value"
+        del row["target"]
+        errors = validate(self.write_rows([row]))
+        self.assertTrue(any("missing fields: target" in error for error in errors))
+        self.assertTrue(any("unexpected fields: unexpected" in error for error in errors))
+
+    def test_non_synthetic_source_requires_http_provenance(self):
+        row = self.valid_row()
+        row["license"] = "CC-BY-4.0"
+        row["source"] = "Book title, no URL"
+        self.assertTrue(any("HTTP(S) provenance" in error for error in validate(self.write_rows([row]))))
+
 
 if __name__ == "__main__":
     unittest.main()
